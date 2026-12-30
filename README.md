@@ -1,7 +1,11 @@
 <p align="center"><img src="docs/images/banner.webp" width="100%" alt="The bar over three wallpapers: its glass takes their colours while the pill shows music, a message and the volume"></p>
-<h1 align="center">Smooth</h1>
+<h1 align="center">Smooth - vvbz-custom</h1>
 <p align="center">A shell for Windows 11: a floating bar of glass islands, and one pill that grows into whatever you need.</p>
 <p align="center"><a href="https://github.com/fursonek/smooth/releases/latest">Download</a> · <a href="https://discord.gg/ypYdthMUR6">Discord</a> · <a href="CHANGELOG.md">What is new</a></p>
+
+> **A changed version of [Smooth](https://github.com/fursonek/smooth) by [fursonek](https://github.com/fursonek)**, based on 0.7.1 and changed in December 2026.
+> It adds file search while Windows Search is off, folders for portable programs, learning which files you open, and a Black theme.
+> The licence stays the same. The downloads linked here are the original, without these changes.
 
 ![Dark theme: quick settings, home panel and Start above the bar](docs/images/dark.jpg)
 
