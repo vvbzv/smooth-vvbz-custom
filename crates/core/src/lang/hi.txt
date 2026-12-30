@@ -210,6 +210,7 @@ Volume = वॉल्यूम
 Volume mixer = वॉल्यूम मिक्सर
 Quiet = शांत
 Dark = गहरा
+Black = काला
 Light = हल्का
 Screenshot = स्क्रीनशॉट
 Colour picker = रंग चुनें

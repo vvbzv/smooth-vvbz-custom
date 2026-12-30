@@ -214,6 +214,7 @@ Volume = Volym
 Volume mixer = Volymmixer
 Quiet = Tyst
 Dark = Mörkt
+Black = Svart
 Light = Ljust
 Screenshot = Skärmbild
 Colour picker = Färgväljare

@@ -215,6 +215,7 @@ Volume = Дыбыс деңгейі
 Volume mixer = Дыбыс микшері
 Quiet = Дыбыссыз
 Dark = Қараңғы
+Black = Қара
 Light = Жарық
 Screenshot = Экран суреті
 Colour picker = Түс тамызғыш

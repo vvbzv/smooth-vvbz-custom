@@ -214,6 +214,7 @@ Volume = Ses düzeyi
 Volume mixer = Ses düzeyi karıştırıcısı
 Quiet = Sessiz
 Dark = Koyu
+Black = Siyah
 Light = Açık
 Screenshot = Ekran alıntısı
 Colour picker = Renk seçici

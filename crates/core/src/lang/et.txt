@@ -214,6 +214,7 @@ Volume = Helitugevus
 Volume mixer = Helimikser
 Quiet = Vaikne
 Dark = Tume
+Black = Must
 Light = Hele
 Screenshot = Kuvatõmmis
 Colour picker = Värvivalija

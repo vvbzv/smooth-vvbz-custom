@@ -215,6 +215,7 @@ Volume = ระดับเสียง
 Volume mixer = ตัวปรับระดับเสียง
 Quiet = เงียบ
 Dark = มืด
+Black = ดำ
 Light = สว่าง
 Screenshot = ภาพหน้าจอ
 Colour picker = ตัวเลือกสี

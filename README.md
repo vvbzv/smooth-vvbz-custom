@@ -84,7 +84,7 @@ you do not need can be hidden, all under *Settings → Islands*.
 
 ![Light theme: weather, home panel and Start](docs/images/light.jpg)
 
-Colours follow the wallpaper. There is a dark and a light theme, keyboard control everywhere, names and values for screen readers,
+Colours follow the wallpaper. There is a dark, a black and a light theme, keyboard control everywhere, names and values for screen readers,
 and no movement when Windows is told to show no animations, or when you switch them off in Smooth alone.
 While Windows saves energy, Smooth does too: calmer, with glass made from the wallpaper and nothing that keeps moving.
 If you use a contrast theme in Windows, Smooth takes on its colours, with plain backgrounds instead of glass and outlines around cards,

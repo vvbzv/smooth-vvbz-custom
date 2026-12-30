@@ -214,6 +214,7 @@ Volume = Ένταση ήχου
 Volume mixer = Μίκτης έντασης
 Quiet = Ησυχία
 Dark = Σκούρο
+Black = Μαύρο
 Light = Ανοιχτό
 Screenshot = Στιγμιότυπο
 Colour picker = Σταγονόμετρο

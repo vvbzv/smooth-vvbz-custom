@@ -212,6 +212,7 @@ Volume = 볼륨
 Volume mixer = 볼륨 믹서
 Quiet = 방해 금지
 Dark = 어둡게
+Black = 검정
 Light = 밝게
 Screenshot = 스크린샷
 Colour picker = 색상 선택기

@@ -214,6 +214,7 @@ Volume = Volume
 Volume mixer = Mixer de volume
 Quiet = Silêncio
 Dark = Escuro
+Black = Preto
 Light = Claro
 Screenshot = Captura de tela
 Colour picker = Conta-gotas

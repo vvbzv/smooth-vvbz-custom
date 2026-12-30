@@ -212,6 +212,7 @@ Volume = Volum
 Volume mixer = Mixer de volum
 Quiet = Silențios
 Dark = Întunecat
+Black = Negru
 Light = Luminos
 Screenshot = Captură
 Colour picker = Pipetă

@@ -216,6 +216,7 @@ Volume = Skaļums
 Volume mixer = Skaļuma mikseris
 Quiet = Kluss
 Dark = Tumšs
+Black = Melns
 Light = Gaišs
 Screenshot = Ekrānuzņēmums
 Colour picker = Krāsu pipete

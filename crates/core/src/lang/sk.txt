@@ -216,6 +216,7 @@ Volume = Hlasitosť
 Volume mixer = Mixér hlasitosti
 Quiet = Ticho
 Dark = Tmavý
+Black = Čierny
 Light = Svetlý
 Screenshot = Snímka
 Colour picker = Výber farby

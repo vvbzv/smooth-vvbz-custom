@@ -217,6 +217,7 @@ Volume = Jačina zvuka
 Volume mixer = Mikser jačine zvuka
 Quiet = Tiho
 Dark = Tamno
+Black = Crna
 Light = Svetlo
 Screenshot = Snimak ekrana
 Colour picker = Birač boja

@@ -215,6 +215,7 @@ Volume = Äänenvoimakkuus
 Volume mixer = Äänenvoimakkuuden säätö
 Quiet = Hiljainen
 Dark = Tumma
+Black = Musta
 Light = Vaalea
 Screenshot = Näyttökuva
 Colour picker = Värinpoiminta

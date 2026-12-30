@@ -213,6 +213,7 @@ Volume = 音量
 Volume mixer = 音量ミキサー
 Quiet = 応答不可
 Dark = ダーク
+Black = ブラック
 Light = ライト
 Screenshot = スクリーンショット
 Colour picker = カラーピッカー

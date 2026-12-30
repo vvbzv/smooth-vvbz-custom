@@ -218,6 +218,7 @@ Volume = Volum
 Volume mixer = Mesclador de volum
 Quiet = No molestis
 Dark = Fosc
+Black = Negre
 Light = Clar
 Screenshot = Captura
 Colour picker = Comptagotes

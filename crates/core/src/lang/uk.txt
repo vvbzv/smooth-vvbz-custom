@@ -215,6 +215,7 @@ Volume = Гучність
 Volume mixer = Мікшер гучності
 Quiet = Тиша
 Dark = Темна
+Black = Чорна
 Light = Світла
 Screenshot = Знімок екрана
 Colour picker = Піпетка

@@ -997,7 +997,7 @@ impl State {
             return;
         }
         let look = &self.cfg.look;
-        self.pal = Palette::new(dark, accent, look.tint);
+        self.pal = if look.theme == smooth_core::config::Theme::Black { Palette::black(accent, look.tint) } else { Palette::new(dark, accent, look.tint) };
         let line = match look.border {
             Border::Normal => return,
             Border::Clear if dark => Color::WHITE.alpha(0.45),

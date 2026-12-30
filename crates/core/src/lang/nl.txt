@@ -215,6 +215,7 @@ Volume = Volume
 Volume mixer = Volumemixer
 Quiet = Stil
 Dark = Donker
+Black = Zwart
 Light = Licht
 Screenshot = Schermopname
 Colour picker = Kleurkiezer

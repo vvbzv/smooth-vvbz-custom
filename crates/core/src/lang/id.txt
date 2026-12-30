@@ -213,6 +213,7 @@ Volume = Volume
 Volume mixer = Mixer volume
 Quiet = Diam
 Dark = Gelap
+Black = Hitam
 Light = Terang
 Screenshot = Cuplikan layar
 Colour picker = Pemilih warna

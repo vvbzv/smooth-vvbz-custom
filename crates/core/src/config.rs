@@ -137,7 +137,10 @@ choice!(
     /// The thin line around the glass.
     Border { Normal, Clear, Off }
 );
-choice!(Theme { Dark, Light, Auto });
+choice!(
+    /// `Black`: dark without a tint, whatever the accent.
+    Theme { Dark, Light, Auto, Black }
+);
 choice!(
     /// Whether things move: as Windows is told to, in any case, or not at all.
     Animations { Windows, On, Off }

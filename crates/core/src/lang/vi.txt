@@ -215,6 +215,7 @@ Volume = Âm lượng
 Volume mixer = Bộ trộn âm lượng
 Quiet = Yên tĩnh
 Dark = Tối
+Black = Đen
 Light = Sáng
 Screenshot = Chụp màn hình
 Colour picker = Bộ chọn màu

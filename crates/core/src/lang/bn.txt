@@ -213,6 +213,7 @@ Volume = ভলিউম
 Volume mixer = ভলিউম মিক্সার
 Quiet = নীরব
 Dark = ডার্ক
+Black = কালো
 Light = লাইট
 Screenshot = স্ক্রিনশট
 Colour picker = কালার পিকার

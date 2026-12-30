@@ -214,6 +214,7 @@ Volume = Lydstyrke
 Volume mixer = Lydstyrkemikser
 Quiet = Stille
 Dark = Mørk
+Black = Sort
 Light = Lys
 Screenshot = Skærmbillede
 Colour picker = Farvevælger

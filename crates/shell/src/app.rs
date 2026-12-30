@@ -1991,7 +1991,7 @@ impl App {
         self.st.rtl = smooth_core::i18n::rtl();
         let cfg = &self.st.cfg;
         let dark = match cfg.look.theme {
-            Theme::Dark => true,
+            Theme::Dark | Theme::Black => true,
             Theme::Light => false,
             Theme::Auto => sys.dark,
         };

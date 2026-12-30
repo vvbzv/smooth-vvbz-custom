@@ -216,6 +216,7 @@ Volume = Glasnost
 Volume mixer = Mešalnik glasnosti
 Quiet = Tiho
 Dark = Temno
+Black = Črna
 Light = Svetlo
 Screenshot = Posnetek
 Colour picker = Izbirnik barv

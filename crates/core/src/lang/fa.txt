@@ -219,6 +219,7 @@ Volume = صدا
 Volume mixer = میکسر صدا
 Quiet = بی‌صدا
 Dark = تیره
+Black = سیاه
 Light = روشن
 Screenshot = اسکرین‌شات
 Colour picker = انتخاب‌گر رنگ

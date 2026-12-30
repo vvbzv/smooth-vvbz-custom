@@ -209,6 +209,7 @@ Volume = Głośność
 Volume mixer = Mikser głośności
 Quiet = Cisza
 Dark = Ciemny
+Black = Czarny
 Light = Jasny
 Screenshot = Zrzut ekranu
 Colour picker = Próbnik koloru

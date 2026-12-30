@@ -209,6 +209,7 @@ Volume = Volume
 Volume mixer = Mixer volume
 Quiet = Silenzioso
 Dark = Scuro
+Black = Nero
 Light = Chiaro
 Screenshot = Screenshot
 Colour picker = Contagocce

@@ -210,6 +210,7 @@ Volume = Lautstärke
 Volume mixer = Lautstärkemixer
 Quiet = Ruhe
 Dark = Dunkel
+Black = Schwarz
 Light = Hell
 Screenshot = Screenshot
 Colour picker = Farbpipette

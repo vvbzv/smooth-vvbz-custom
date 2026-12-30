@@ -211,6 +211,7 @@ Volume = Hangerő
 Volume mixer = Hangerőkeverő
 Quiet = Csendes
 Dark = Sötét
+Black = Fekete
 Light = Világos
 Screenshot = Képernyőkép
 Colour picker = Színpipetta

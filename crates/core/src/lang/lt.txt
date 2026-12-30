@@ -216,6 +216,7 @@ Volume = Garsumas
 Volume mixer = Garsumo maišytuvas
 Quiet = Tylu
 Dark = Tamsi
+Black = Juoda
 Light = Šviesi
 Screenshot = Ekrano kopija
 Colour picker = Pipetė

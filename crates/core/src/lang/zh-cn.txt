@@ -213,6 +213,7 @@ Volume = 音量
 Volume mixer = 音量混合器
 Quiet = 勿扰
 Dark = 深色
+Black = 黑色
 Light = 浅色
 Screenshot = 截图
 Colour picker = 取色器

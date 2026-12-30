@@ -219,6 +219,7 @@ Volume = مستوى الصوت
 Volume mixer = مازج الصوت
 Quiet = صامت
 Dark = داكن
+Black = أسود
 Light = فاتح
 Screenshot = لقطة شاشة
 Colour picker = منتقي الألوان

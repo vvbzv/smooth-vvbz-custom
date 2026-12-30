@@ -229,6 +229,19 @@ impl Palette {
             }
         }
     }
+    /// Dark on pure black: no hue in the background, and thin lines of one grey that hold things apart.
+    pub fn black(accent: Color, strength: f32) -> Self {
+        let dark = Self::new(true, accent, strength);
+        Self {
+            card: Color::WHITE.alpha(0.05),
+            well: Color::WHITE.alpha(0.05),
+            line: Color::WHITE.alpha(0.1),
+            tint: (Color::BLACK.alpha(dark.tint.0.a), Color::BLACK.alpha(dark.tint.1.a)),
+            solid: Color::BLACK,
+            rim: (Color::WHITE.alpha(0.1), Color::WHITE.alpha(0.1)),
+            ..dark
+        }
+    }
     /// Only the colours of the theme, and nothing that lets the desktop shine through.
     pub fn contrast(c: Contrast) -> Self {
         // People can put together themes of their own, also ones where the highlight is lost on the background.
@@ -297,15 +310,24 @@ mod tests {
     #[test]
     fn small_grey_text_is_readable() {
         for h in (0..360).step_by(15) {
-            for dark in [true, false] {
-                let p = Palette::new(dark, vivid(Color::from_hsl(h as f32, 0.9, 0.4)), 0.7);
+            let accent = vivid(Color::from_hsl(h as f32, 0.9, 0.4));
+            for p in [Palette::new(true, accent, 0.7), Palette::new(false, accent, 0.7), Palette::black(accent, 0.7)] {
                 let on = |c: Color, below: Color| below.mix(c.alpha(1.0), c.a);
                 for below in [p.solid, on(p.card, p.solid), on(p.well, p.solid)] {
                     let (dim, faint) = (on(p.dim, below).contrast(below), on(p.faint, below).contrast(below));
-                    assert!(faint >= 4.5, "hue {h} dark {dark}: {faint}");
+                    assert!(faint >= 4.5, "hue {h} on {}: {faint}", p.solid.hex());
                     assert!(dim >= faint * 1.4, "the two greys can be told apart: {dim} {faint}");
                 }
             }
+        }
+    }
+    #[test]
+    fn black_has_no_hue_but_that_of_the_accent() {
+        for accent in [0x60a5fa, 0xfb7185, 0xffffff] {
+            let p = Palette::black(rgb(accent), 0.7);
+            assert!(p.dark && p.accent == rgb(accent));
+            assert_eq!([p.solid, p.tint.0.alpha(1.0), p.tint.1.alpha(1.0)], [Color::BLACK; 3]);
+            assert!([p.card, p.well, p.line, p.rim.0, p.rim.1].iter().all(|c| c.alpha(1.0) == Color::WHITE));
         }
     }
     #[test]

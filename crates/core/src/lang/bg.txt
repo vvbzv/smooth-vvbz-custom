@@ -217,6 +217,7 @@ Volume = Сила на звука
 Volume mixer = Миксер за звука
 Quiet = Тихо
 Dark = Тъмна
+Black = Черна
 Light = Светла
 Screenshot = Екранна снимка
 Colour picker = Избор на цвят
