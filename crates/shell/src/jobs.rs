@@ -133,6 +133,8 @@ pub enum Msg {
     /// What is in the recycle bin now.
     Recycled(String),
     ChosenTool(Tool, String),
+    /// A folder with programs that were never installed.
+    ChosenFolder(String),
     /// The settings are in the file the user chose, or what went wrong.
     Kept(Result<(), String>),
     /// Settings from such a file; `None` if there are none in it.
@@ -317,14 +319,14 @@ pub fn stats(link: &Link) -> Sender<Option<os::stats::Ask>> {
 }
 
 static APPS: AtomicU64 = AtomicU64::new(0);
-/// `folders`: also those of the Start menu.
-pub fn apps(link: &Link, folders: bool) {
+/// `folders`: also those of the Start menu. `portable`: where programs are that were never installed.
+pub fn apps(link: &Link, folders: bool, portable: Vec<String>) {
     let link = link.clone();
     let turn = APPS.fetch_add(1, SeqCst) + 1;
     thread("apps", move || {
         // Quick to read, so the bar does not wait for the list of apps to have its pins.
         link.send(Msg::Pins(os::apps::taskbar_pins()));
-        let mut v = os::apps::installed();
+        let mut v = os::apps::installed(&portable);
         if folders {
             os::apps::sort_into_folders(&mut v);
         }
@@ -424,32 +426,66 @@ pub fn wallpapers(link: &Link) {
 }
 
 static QUERY: AtomicU64 = AtomicU64::new(0);
-/// `everything`: ask the program of that name first, if it runs.
-pub fn files(link: &Link, query: String, everything: bool) {
+/// `everything`: ask the program of that name first, if it runs. It is also asked when Windows keeps no index.
+/// `skip_dev`: as in `os::files::scan`.
+/// `chosen`: what was picked for this before. It is there at once if it still exists, and stays whatever else is found.
+pub fn files(link: &Link, query: String, everything: bool, skip_dev: bool, chosen: Vec<String>) {
     let link = link.clone();
     let turn = QUERY.fetch_add(1, SeqCst) + 1;
     thread("files", move || {
         const MAX: usize = 8;
         // Something else may be typed in the meantime.
         let current = || QUERY.load(SeqCst) == turn;
-        if let Some(hits) = everything.then(|| os::files::everything(&query, MAX)).flatten() {
+        let still_there = |path: String| {
+            let folder = std::fs::metadata(&path).ok()?.is_dir();
+            let name = std::path::Path::new(&path).file_name()?.to_string_lossy().into_owned();
+            Some(os::files::Hit { name, path, folder })
+        };
+        let chosen: Vec<_> = chosen.into_iter().filter_map(still_there).collect();
+        let send = |hits: &[os::files::Hit]| {
+            let others = hits.iter().filter(|h| !chosen.iter().any(|c| c.path.eq_ignore_ascii_case(&h.path)));
+            link.send(Msg::Files(query.clone(), chosen.iter().chain(others).cloned().collect()));
+        };
+        if !chosen.is_empty() && current() {
+            send(&[]);
+        }
+        // They come with the newest first.
+        let best_first = |hits: &mut Vec<os::files::Hit>| hits.sort_by_key(|h| smooth_core::search::file_rank(&query, &h.name));
+        let indexed = os::files::indexed();
+        if let Some(mut hits) = (everything || !indexed).then(|| os::files::everything(&query, MAX)).flatten() {
             if current() {
-                link.send(Msg::Files(query, hits));
+                best_first(&mut hits);
+                send(&hits);
+            }
+            return;
+        }
+        if !indexed {
+            // This reads the disk, so it waits until the typing pauses.
+            std::thread::sleep(Duration::from_millis(if skip_dev { 80 } else { 200 }));
+            if current() {
+                os::files::scan(&query, MAX, skip_dev, &current, send);
             }
             return;
         }
         let mut hits = os::files::search(&query, MAX).unwrap_or_default();
+        best_first(&mut hits);
         if current() {
-            link.send(Msg::Files(query.clone(), hits.clone()));
+            send(&hits);
         }
         if hits.len() < MAX && current() {
             let more = os::files::elsewhere(&query, MAX - hits.len());
             if !more.is_empty() && current() {
                 hits.extend(more);
-                link.send(Msg::Files(query, hits));
+                best_first(&mut hits);
+                send(&hits);
             }
         }
     });
+}
+
+/// Nobody waits for files any more.
+pub fn no_files() {
+    QUERY.fetch_add(1, SeqCst);
 }
 
 pub fn weather(link: &Link, t: &Town, air: bool) {
@@ -824,6 +860,17 @@ pub fn choose_tool(link: &Link, t: Tool) {
     thread("tool", move || {
         if let Some(p) = crate::pick::program() {
             link.send(Msg::ChosenTool(t, p));
+        }
+    });
+}
+
+/// Let the user choose a folder with programs that were never installed.
+pub fn choose_folder(link: &Link) {
+    let link = link.clone();
+    thread("folder", move || {
+        if let Some(p) = crate::pick::folder() {
+            // On the network nothing is looked for, see `os::apps::portable`.
+            link.send(if p.starts_with("\\\\") { Msg::Kept(Err(p)) } else { Msg::ChosenFolder(p) });
         }
     });
 }

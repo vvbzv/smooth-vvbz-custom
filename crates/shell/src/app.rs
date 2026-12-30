@@ -287,6 +287,8 @@ pub struct App {
     used_up: HashMap<(String, String, i64), f32>,
     /// The files with limits of one's own.
     sources: Vec<(String, Option<os::files::Watch>)>,
+    /// The folders with programs that were never installed.
+    portable: Vec<(String, Option<os::files::Watch>)>,
     agents: [AgentsOf; Maker::ALL.len()],
     /// The app whose message was clicked, and the window that was in front then.
     pub unanswered: Option<(String, isize)>,
@@ -496,6 +498,7 @@ impl App {
             walls: HashMap::new(),
             used_up: HashMap::new(),
             sources: vec![],
+            portable: vec![],
             agents: Default::default(),
             unanswered: None,
             blinks: Default::default(),
@@ -592,6 +595,7 @@ impl App {
         // To the very end.
         std::mem::forget(os::files::watch(&util::data_dir(), move || link.send(Msg::DataChanged)));
         a.watch_sources();
+        a.watch_portable();
         a.refresh_apps();
         os::wallpaper::watch(a.link.post(|()| Msg::DesktopChanged));
         a.wallpaper();
@@ -1051,7 +1055,9 @@ impl App {
             Tick::Files => {
                 let q = self.st.draft(Field::Search).trim().to_string();
                 if self.st.cfg.search.files && q.chars().count() >= 2 {
-                    jobs::files(&self.link, q, self.st.cfg.search.everything);
+                    let chosen = crate::search::chosen_files(&self.st, &q);
+                    let how = &self.st.cfg.search;
+                    jobs::files(&self.link, q, how.everything, how.skip_dev, chosen);
                 }
             }
             Tick::Towns => {
@@ -1834,9 +1840,18 @@ impl App {
             }
             Msg::Files(q, v) => {
                 if st.draft(Field::Search).trim() == q {
+                    let chosen = st.results.get(st.selected).filter(|_| st.selected > 0).map(|h| (h.title.clone(), h.sub.clone()));
                     st.results.retain(|h| !matches!(h.icon, IconRef::File(_)));
-                    st.results.extend(v.iter().map(crate::search::file_hit));
+                    // A portable program is there as an app already.
+                    let files = v.iter().filter(|f| !st.apps.iter().any(|a| [&a.id, &a.target].iter().any(|p| p.eq_ignore_ascii_case(&f.path))));
+                    let files = crate::search::file_hits(st, files);
+                    st.results.extend(files);
                     crate::search::sort(&mut st.results);
+                    // What was chosen with the arrows stays chosen, wherever it is now.
+                    if let Some(at) = chosen.and_then(|(title, sub)| st.results.iter().position(|h| h.title == title && h.sub == sub)) {
+                        st.selected = at;
+                    }
+                    st.selected = st.selected.min(st.results.len().saturating_sub(1));
                     self.dirty |= topic::SEARCH;
                 }
             }
@@ -1939,6 +1954,11 @@ impl App {
                 }
             }),
             Msg::ChosenTool(t, path) => self.set(move |c| *c.tools.slot(t) = path.clone()),
+            Msg::ChosenFolder(path) => self.set(move |c| {
+                if !c.search.portable.contains(&path) {
+                    c.search.portable.push(path.clone());
+                }
+            }),
             Msg::Kept(Ok(())) => self.say(tr("The settings are saved"), ""),
             Msg::Kept(Err(e)) => self.say(tr("That did not work"), &e),
             Msg::Loaded(None) => self.say(tr("That did not work"), tr("This file does not hold settings of Smooth")),
@@ -2304,7 +2324,7 @@ impl App {
         if self.apps_at.is_none_or(|t| t.elapsed().as_secs() > 600) {
             self.apps_at = Some(Instant::now());
             let search = &self.st.cfg.search;
-            jobs::apps(&self.link, search.folders && search.apps_as == AppsAs::List);
+            jobs::apps(&self.link, search.folders && search.apps_as == AppsAs::List, search.portable.clone());
         }
     }
     /// Look at the apps again in `ms`, and twice more: Windows takes some seconds to put a new shortcut into its own
@@ -2861,7 +2881,10 @@ impl App {
         self.cover();
         match p.what {
             What::Switcher => self.clear_switch(),
-            What::Start => self.theirs.closed(),
+            What::Start => {
+                jobs::no_files();
+                self.theirs.closed();
+            }
             _ => {}
         }
         self.commit_field();
@@ -3577,6 +3600,11 @@ impl App {
         if was.status.keyboard != now.status.keyboard {
             self.look_at_keyboard();
         }
+        if was.search.portable != now.search.portable {
+            self.watch_portable();
+            self.apps_at = None;
+            self.refresh_apps();
+        }
         if (was.search.folders, was.search.apps_as) != (now.search.folders, now.search.apps_as) {
             self.apps_at = None;
             self.refresh_apps();
@@ -3626,6 +3654,16 @@ impl App {
         for f in files {
             if !self.sources.iter().any(|w| w.0 == *f) {
                 self.sources.push((f.clone(), jobs::watch_source(&self.link, f)));
+            }
+        }
+    }
+    fn watch_portable(&mut self) {
+        let folders = &self.st.cfg.search.portable;
+        self.portable.retain(|w| folders.contains(&w.0));
+        for f in folders {
+            if !self.portable.iter().any(|w| w.0 == *f) {
+                let link = self.link.clone();
+                self.portable.push((f.clone(), os::apps::watch_portable(f, move || link.send(Msg::AppsChanged))));
             }
         }
     }

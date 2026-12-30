@@ -128,6 +128,20 @@ pub fn mentions(query: &str, texts: &[&str]) -> bool {
     query.split_whitespace().map(plain).all(|w| texts.iter().any(|t| t.contains(&w)))
 }
 
+/// Where a file that was found belongs: 0 when its name is what was typed, with or without its ending, 1 when it begins
+/// like that, else 2. Of the first two kinds programs lead, the shortest name first: the date of a program says little.
+pub fn file_rank(query: &str, name: &str) -> (u8, usize) {
+    let query = plain(query).split_whitespace().collect::<Vec<_>>().join(" ");
+    let name = plain(name);
+    let stem = name.rsplit_once('.').map_or(name.as_str(), |n| n.0);
+    let rank = match name.starts_with(&query) {
+        _ if name == query || stem == query => 0,
+        true => 1,
+        false => 2,
+    };
+    (rank, if rank < 2 && crate::applist::is_program(&name) { name.len() } else { usize::MAX })
+}
+
 fn word_score(q: &[char], low: &[char], start: &dyn Fn(usize) -> bool) -> Option<i32> {
     let n = q.len();
     if n > low.len() {
@@ -279,6 +293,26 @@ pub fn as_url(q: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn files_by_how_well_their_names_fit() {
+        for (query, name, rank) in [
+            ("budget", "Budget.xlsx", 0),
+            ("budget.xlsx", "budget.xlsx", 0),
+            (" annual   budget ", "Annual Budget.pdf", 0),
+            ("lodz", "Łódź.png", 0),
+            (".gitignore", ".gitignore", 0),
+            ("budget", "budget 2026.xlsx", 1),
+            ("budget", "budget.old.xlsx", 1),
+            ("budget", "my budget.xlsx", 2),
+            ("budget annual", "annual budget.pdf", 2),
+        ] {
+            assert_eq!(file_rank(query, name).0, rank, "{query} {name}");
+        }
+        // Programs lead among those that begin alike, but a word in the middle is no reason to.
+        let mut v = ["my rusty.exe", "rusty notes.txt", "rusty-setup-helper.exe", "rustyfiles.exe", "a rusty.txt", "rusty.txt"];
+        v.sort_by_key(|n| file_rank("rusty", n));
+        assert_eq!(v, ["rusty.txt", "rustyfiles.exe", "rusty-setup-helper.exe", "rusty notes.txt", "my rusty.exe", "a rusty.txt"]);
+    }
     fn best<'a>(q: &str, names: &[&'a str]) -> Option<&'a str> {
         names.iter().filter_map(|n| score(q, n).map(|s| (s, *n))).max_by_key(|x| x.0).map(|x| x.1)
     }

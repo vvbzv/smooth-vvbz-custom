@@ -13,20 +13,29 @@ use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 /// Blocks, so call it on its own thread.
-fn ask(kind: &GUID, name: &str, pattern: PCWSTR, suggest: PCWSTR) -> Option<String> {
+fn show(kind: &GUID, prepare: impl FnOnce(&IFileDialog) -> Result<()>) -> Option<String> {
     unsafe {
         CoUninitialize();
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
         let d: IFileDialog = CoCreateInstance(kind, None, CLSCTX_ALL).ok()?;
-        let name = HSTRING::from(name);
-        d.SetFileTypes(&[COMDLG_FILTERSPEC { pszName: PCWSTR(name.as_ptr()), pszSpec: pattern }]).ok()?;
-        if !suggest.is_null() {
-            d.SetFileName(suggest).ok()?;
-            d.SetDefaultExtension(w!("toml")).ok()?;
-        }
+        prepare(&d).ok()?;
         d.Show(None).ok()?;
         d.GetResult().ok()?.GetDisplayName(SIGDN_FILESYSPATH).ok().map(smooth_platform::util::take)
     }
+}
+fn ask(kind: &GUID, name: &str, pattern: PCWSTR, suggest: PCWSTR) -> Option<String> {
+    let name = HSTRING::from(name);
+    show(kind, |d| unsafe {
+        d.SetFileTypes(&[COMDLG_FILTERSPEC { pszName: PCWSTR(name.as_ptr()), pszSpec: pattern }])?;
+        if !suggest.is_null() {
+            d.SetFileName(suggest)?;
+            d.SetDefaultExtension(w!("toml"))?;
+        }
+        Ok(())
+    })
+}
+pub fn folder() -> Option<String> {
+    show(&FileOpenDialog, |d| unsafe { d.SetOptions(d.GetOptions()? | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM) })
 }
 pub fn picture() -> Option<String> {
     ask(&FileOpenDialog, tr("Picture"), w!("*.png;*.ico;*.jpg;*.jpeg;*.webp;*.bmp"), PCWSTR::null())

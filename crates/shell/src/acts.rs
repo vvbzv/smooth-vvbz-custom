@@ -720,6 +720,16 @@ impl App {
                 self.close(false);
                 jobs::choose_tool(&self.link, t);
             }
+            Act::ForgetHabits => {
+                self.st.habits = Default::default();
+                self.unsaved.habits = true;
+                self.after(Tick::Save, 500);
+                self.dirty |= topic::VIEW;
+            }
+            Act::ChooseFolder => {
+                self.close(false);
+                jobs::choose_folder(&self.link);
+            }
             Act::KeepSettings => {
                 self.close(false);
                 jobs::keep_settings(&self.link, self.st.cfg.clone());
@@ -958,7 +968,7 @@ impl App {
     }
     /// Remember what was picked for what was typed.
     pub fn chose(&mut self, h: &Hit) {
-        if let Some(what) = crate::search::habit(h) {
+        if let Some(what) = crate::search::habit(h).filter(|_| self.st.cfg.search.learn) {
             let typed = self.st.draft(Field::Search).to_string();
             self.st.habits.learn(&typed, what, util::now());
             self.unsaved.habits = true;

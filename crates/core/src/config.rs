@@ -979,8 +979,14 @@ pub struct SearchCfg {
     /// The address of a search of one's own, with `%s` in it.
     pub own: String,
     pub files: bool,
-    /// Ask the program Everything for them while it is running.
+    /// Ask the program Everything for them while it is running. Without the index of Windows it is asked anyway.
     pub everything: bool,
+    /// Folders that hold what tools for developers keep or build are not looked through. Only without an index.
+    pub skip_dev: bool,
+    /// What was chosen before comes first.
+    pub learn: bool,
+    /// Folders with programs that were never installed.
+    pub portable: Vec<String>,
     /// The Windows key and the button open the Start menu of Windows.
     pub windows_start: bool,
     pub start_at: StartAt,
@@ -1252,6 +1258,9 @@ impl Default for SearchCfg {
             own: String::new(),
             files: true,
             everything: false,
+            skip_dev: true,
+            learn: true,
+            portable: vec![],
             windows_start: false,
             start_at: StartAt::Pill,
             start_size: StartSize::Normal,

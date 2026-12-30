@@ -29,6 +29,9 @@ fn same(typed: &str) -> String {
 }
 
 impl Habits {
+    pub fn is_empty(&self) -> bool {
+        self.picks.is_empty()
+    }
     /// `what` was chosen after `typed`.
     pub fn learn(&mut self, typed: &str, what: &str, now: i64) {
         let typed = same(typed);

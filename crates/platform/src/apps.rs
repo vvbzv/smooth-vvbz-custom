@@ -115,6 +115,43 @@ fn new_ones(known: &[(App, bool)], found: Vec<(App, bool)>) -> Vec<(App, bool)> 
     out
 }
 
+/// The programs in folders the user chose. Windows does not know of them. Folders on the network are left out, as asking
+/// could wake a computer that sleeps.
+fn portable(folders: &[String]) -> Vec<App> {
+    fn walk(at: &Path, depth: u32, out: &mut Vec<PathBuf>) {
+        let (mut deeper, before) = (vec![], out.len());
+        for f in std::fs::read_dir(at).into_iter().flatten().flatten() {
+            match f.file_type() {
+                Ok(t) if t.is_dir() => deeper.push(f.path()),
+                Ok(_) if smooth_core::applist::is_program(&f.file_name().to_string_lossy()) => out.push(f.path()),
+                _ => {}
+            }
+        }
+        // Below a program are only its own helpers. The folder that was chosen can have both.
+        if depth == 0 || out.len() == before && depth < 3 {
+            for f in deeper {
+                walk(&f, depth + 1, out);
+            }
+        }
+    }
+    let mut found = vec![];
+    for f in folders.iter().filter(|f| f.get(1..3) == Some(":\\")) {
+        walk(Path::new(f), 0, &mut found);
+    }
+    let app = |p: PathBuf| {
+        let id = p.to_string_lossy().into_owned();
+        Some(App { name: p.file_stem()?.to_string_lossy().into_owned(), target: id.clone(), id, ..Default::default() })
+    };
+    found.into_iter().filter_map(app).collect()
+}
+/// Reports when something is put into such a folder or taken out of it. Not on a disk that can be pulled out: Windows would
+/// say that it is in use.
+pub fn watch_portable(folder: &str, post: impl FnMut() + Send + 'static) -> Option<crate::files::Watch> {
+    let disk = folder.chars().next()?.to_ascii_uppercase();
+    let stays = crate::stats::fixed().into_iter().any(|d| d == disk);
+    stays.then(|| crate::files::watch_for(Path::new(folder), FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_DIR_NAME, post)).flatten()
+}
+
 /// Fill in the folders of the Start menu. The app list of Windows does not tell them, only the shortcuts it is made of.
 pub fn sort_into_folders(apps: &mut [App]) {
     // As Windows shows it, which can be in another language than on the disk.
@@ -145,8 +182,8 @@ pub fn sort_into_folders(apps: &mut [App]) {
     }
 }
 
-/// Everything in the Start menu's app list, and the programs on the desktop.
-pub fn installed() -> Vec<App> {
+/// Everything in the Start menu's app list, the programs on the desktop, and those in the folders for `portable` ones.
+pub fn installed(folders: &[String]) -> Vec<App> {
     let read = || -> Result<Vec<(App, bool)>> {
         unsafe {
             let folder: IShellItem = SHGetKnownFolderItem(&FOLDERID_AppsFolder, KF_FLAG_DEFAULT, None)?;
@@ -175,6 +212,11 @@ pub fn installed() -> Vec<App> {
     };
     let mut v = read().unwrap_or_default();
     v.extend(new_ones(&v, on_desktop()));
+    for a in portable(folders) {
+        if !v.iter().any(|(k, args)| !args && k.target.to_lowercase() == a.target.to_lowercase()) {
+            v.push((a, false));
+        }
+    }
     let mut v = own_targets(v);
     // Manuals and web links next to programs only get in the way.
     v.retain(|a| {
@@ -183,7 +225,8 @@ pub fn installed() -> Vec<App> {
     });
     let entries = Entries::new(entries());
     let windows = std::env::var("SystemRoot").unwrap_or_default().to_lowercase() + "\\";
-    for a in v.iter_mut().filter(|a| !a.id.contains('!')) {
+    // A program that is its own entry was never installed.
+    for a in v.iter_mut().filter(|a| !a.id.contains('!') && a.id != a.target) {
         // What only starts a part of Windows can still have been installed.
         let own = a.target.get(1..3) == Some(":\\") && !a.target.to_lowercase().starts_with(&windows);
         a.remove = match (a.id.strip_prefix(STEAM), entries.find(&a.name, if own { &a.target } else { "" })) {
@@ -947,6 +990,30 @@ mod tests {
         ];
         let names: Vec<_> = new_ones(&known, found).into_iter().map(|a| a.0.name).collect();
         assert_eq!(names, ["Play the game", "Another profile", "A link"]);
+    }
+    #[test]
+    fn portable_programs_without_what_belongs_to_them() {
+        let dir = std::env::temp_dir().join(format!("smooth-portable-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        for f in ["Loose.exe", "notes.txt", r"Fox\Fox.exe", r"Fox\unins000.exe", r"Fox\App\helper.exe", r"Deep\1.0\bin\deep.exe", r"Deeper\1\2\3\lost.exe", r"Setup\setup.exe"] {
+            let f = dir.join(f);
+            std::fs::create_dir_all(f.parent().unwrap()).unwrap();
+            std::fs::write(f, "").unwrap();
+        }
+        let names = |folders: &[String]| {
+            let mut v: Vec<_> = portable(folders).into_iter().map(|a| a.name).collect();
+            v.sort();
+            v
+        };
+        let chosen = dir.to_string_lossy().into_owned();
+        assert_eq!(names(std::slice::from_ref(&chosen)), ["Fox", "Loose", "deep"]);
+        // One inside the other, and written differently: still each program once, and none to uninstall.
+        let all = installed(&[chosen.clone(), dir.join("Deep").to_string_lossy().to_uppercase()]);
+        let ours: Vec<_> = all.iter().filter(|a| a.target.to_lowercase().starts_with(&chosen.to_lowercase())).collect();
+        assert_eq!(ours.len(), 3);
+        assert!(ours.iter().all(|a| a.id == a.target && a.remove == Remove::No));
+        assert!(names(&[r"\\server\tools".into(), r"Q:\not there".into(), "é".into(), String::new()]).is_empty());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
     #[test]
     fn only_links_of_launchers_are_games() {

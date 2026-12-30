@@ -1,6 +1,8 @@
-//! Finding files through an index that is there already. Nothing is indexed here.
+//! Finding files through an index that is there already, or by looking for them. Nothing is indexed here.
 mod everything;
+mod scan;
 pub use everything::search as everything;
+pub use scan::scan;
 
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use std::sync::Arc;
@@ -8,7 +10,10 @@ use windows::core::*;
 use windows::Storage::Search::*;
 use windows::Storage::*;
 use windows::Win32::Foundation::{HANDLE, WAIT_OBJECT_0};
-use windows::Win32::Storage::FileSystem::{FindCloseChangeNotification, FindFirstChangeNotificationW, FindNextChangeNotification, FILE_NOTIFY_CHANGE_FILE_NAME, FILE_NOTIFY_CHANGE_LAST_WRITE};
+use windows::Win32::Storage::FileSystem::{
+    FindCloseChangeNotification, FindFirstChangeNotificationW, FindNextChangeNotification, FILE_NOTIFY_CHANGE, FILE_NOTIFY_CHANGE_FILE_NAME, FILE_NOTIFY_CHANGE_LAST_WRITE,
+};
+use windows::Win32::System::Services::{CloseServiceHandle, OpenSCManagerW, OpenServiceW, QueryServiceStatus, SC_MANAGER_CONNECT, SERVICE_QUERY_STATUS, SERVICE_RUNNING, SERVICE_STATUS};
 use windows::Win32::System::Threading::{CreateEventW, SetEvent, WaitForMultipleObjects, INFINITE};
 
 /// Somebody watches a folder for as long as this is kept.
@@ -21,11 +26,14 @@ impl Drop for Watch {
     }
 }
 /// Reports whenever something in a folder is written, renamed or deleted; sleeps in between.
-pub fn watch(dir: &std::path::Path, mut post: impl FnMut() + Send + 'static) -> Option<Watch> {
+pub fn watch(dir: &std::path::Path, post: impl FnMut() + Send + 'static) -> Option<Watch> {
+    watch_for(dir, FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_LAST_WRITE, post)
+}
+pub(crate) fn watch_for(dir: &std::path::Path, what: FILE_NOTIFY_CHANGE, mut post: impl FnMut() + Send + 'static) -> Option<Watch> {
     let end = Arc::new(unsafe { OwnedHandle::from_raw_handle(CreateEventW(None, true, false, None).ok()?.0) });
     let (dir, kept) = (HSTRING::from(dir.as_os_str()), Watch(end.clone()));
     crate::util::thread("files-watch", move || unsafe {
-        let Ok(h) = FindFirstChangeNotificationW(&dir, false, FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_LAST_WRITE) else { return };
+        let Ok(h) = FindFirstChangeNotificationW(&dir, false, what) else { return };
         while WaitForMultipleObjects(&[HANDLE(end.as_raw_handle()), h], false, INFINITE).0 == WAIT_OBJECT_0.0 + 1 {
             // Asked for again first, so that nothing is missed in between.
             let more = FindNextChangeNotification(h).is_ok();
@@ -44,6 +52,21 @@ pub struct Hit {
     pub name: String,
     pub path: String,
     pub folder: bool,
+}
+
+/// Whether the search service of Windows runs. Without it the index answers every question with nothing, not with an error.
+pub fn indexed() -> bool {
+    unsafe {
+        let Ok(manager) = OpenSCManagerW(None, None, SC_MANAGER_CONNECT) else { return false };
+        let mut status = SERVICE_STATUS::default();
+        let asked = OpenServiceW(manager, w!("WSearch"), SERVICE_QUERY_STATUS).and_then(|service| {
+            let r = QueryServiceStatus(service, &mut status);
+            let _ = CloseServiceHandle(service);
+            r
+        });
+        let _ = CloseServiceHandle(manager);
+        asked.is_ok() && status.dwCurrentState == SERVICE_RUNNING
+    }
 }
 
 /// Files and folders under the user's profile whose name contains every word of `query`.

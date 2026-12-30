@@ -1412,6 +1412,7 @@ impl App {
         match f {
             Field::Search => {
                 (self.st.results, self.st.selected) = (crate::search::results(&self.st, self.st.draft(f)), 0);
+                crate::jobs::no_files();
                 self.later(Tick::Files, 120);
                 self.dirty |= topic::SEARCH;
             }

@@ -451,6 +451,8 @@ fn keys_of(p: Page) -> &'static [&'static str] {
             "search.engine",
             "search.files",
             "search.everything",
+            "search.skip_dev",
+            "search.learn",
             "search.windows_start",
             "search.start_at",
             "search.start_size",
@@ -1049,6 +1051,11 @@ fn search(l: &mut List) {
     l.toggle(tr("Find files"), tr("Uses the index Windows already keeps"), cfg.search.files, |c| c.search.files ^= true);
     if cfg.search.files {
         l.toggle("Everything", tr("While that program is running, it finds the files, on all disks"), cfg.search.everything, |c| c.search.everything ^= true);
+        l.toggle(tr("Skip developer folders"), tr("Faster while Windows Search is off"), cfg.search.skip_dev, |c| c.search.skip_dev ^= true);
+    }
+    l.toggle(tr("What you open often comes first"), "", cfg.search.learn, |c| c.search.learn ^= true);
+    if !st.habits.is_empty() {
+        l.button(tr("Forget what I opened"), "", tr("Reset"), Act::ForgetHabits);
     }
     l.section(tr("Start"));
     let look = |to: StartButton| Act::Set(Rc::new(move |c: &mut Config| c.bar.start_button = to));
@@ -1090,6 +1097,14 @@ fn search(l: &mut List) {
     }
     l.section(tr("Good to know"));
     l.note(tr("Type a sum to calculate it, “timer 10” to start a timer, “yt”, “gh”, “wiki” or “maps” and a few words to search there."));
+    // Last, as the list can get long.
+    l.section(tr("Programs"));
+    l.button(tr("Add a folder with portable programs"), "", tr("Choose"), Act::ChooseFolder);
+    for f in &cfg.search.portable {
+        let name = std::path::Path::new(f).file_name().map_or(f.clone(), |n| n.to_string_lossy().into_owned());
+        let gone = f.clone();
+        l.button(&name, f, tr("Remove"), Act::Set(Rc::new(move |c| c.search.portable.retain(|x| *x != gone))));
+    }
 }
 
 fn alerts(l: &mut List) {
@@ -1452,6 +1467,7 @@ mod tests {
             "pill.quiet",
             "search.own",
             "search.hidden",
+            "search.portable",
             "alerts.muted",
             "alerts.no_flash",
             "weather.town",

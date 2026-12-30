@@ -466,6 +466,7 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
         "menu-engine" => What::Menu(Menu::Engine),
         "search-settings" => {
             (st.cfg.search.engine, st.cfg.search.apps_as) = (Engine::Own, AppsAs::List);
+            st.cfg.search.portable = [r"D:\Tools", r"D:\Games\Emulators", r"C:\Portable"].map(String::from).into();
             What::Settings(Page::Search)
         }
         "menu-system" => What::Menu(Menu::System),

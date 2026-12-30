@@ -127,14 +127,49 @@ pub fn pins_changed(st: &mut State) {
         h.more = more.unwrap_or(std::mem::take(&mut h.more));
     }
 }
-pub fn file_hit(f: &smooth_platform::files::Hit) -> Hit {
+/// A program that was found can do what an app can, although it is on no list.
+pub fn file_hit(st: &State, f: &smooth_platform::files::Hit) -> Hit {
     let dir = std::path::Path::new(&f.path).parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
     let mut h = hit(&f.name, &dir, IconRef::File(f.path.clone()), if f.folder { tr("Folder") } else { tr("File") }, Act::Url(f.path.clone()), 60);
+    if !f.folder && smooth_core::applist::is_program(&f.name) {
+        (h.kind, h.act) = (tr("App"), Act::Launch(f.path.clone()));
+        h.more = with_app(st, &f.path).concat();
+        return h;
+    }
     h.more = vec![(g::FOLDER, tr("Show in folder"), Act::Reveal(f.path.clone())), (g::COPY, tr("Copy the path"), Act::Copy(f.path.clone()))];
     h
 }
 
-/// Everything that can be answered at once. Files arrive later, from `file_hit`.
+/// How much what was chosen before belongs higher, if that is wanted.
+fn lifts<'a>(st: &'a State, q: &str) -> std::collections::HashMap<&'a str, i32> {
+    if st.cfg.search.learn {
+        st.habits.lifts(q)
+    } else {
+        Default::default()
+    }
+}
+/// The files and folders that were chosen before for what is typed, if their names still fit it. They may be gone by now.
+pub fn chosen_files(st: &State, q: &str) -> Vec<String> {
+    let words: Vec<String> = q.split_whitespace().map(search::plain).collect();
+    let fits = |path: &str| path.contains(":\\") && path.rsplit('\\').next().is_some_and(|name| words.iter().all(|w| search::plain(name).contains(w)));
+    lifts(st, q).into_keys().filter(|p| fits(p)).map(String::from).collect()
+}
+/// Files in the order they came in, whatever the length of their names, and all of them above the web. What was chosen
+/// before counts like an app, by its name and by how often.
+pub fn file_hits<'a>(st: &State, files: impl Iterator<Item = &'a smooth_platform::files::Hit>) -> Vec<Hit> {
+    let q = st.draft(Field::Search);
+    let lifts = lifts(st, q);
+    let placed = files.zip(0..).map(|(f, n)| {
+        let h = file_hit(st, f);
+        let score = match habit(&h).and_then(|what| lifts.get(what)) {
+            Some(lift) => search::score(q, &f.name).unwrap_or(h.score) + lift,
+            None => h.score - n.min(15),
+        };
+        Hit { score, ..h }
+    });
+    placed.collect()
+}
+/// Everything that can be answered at once. Files arrive later, from `file_hits`.
 pub fn results(st: &State, query: &str) -> Vec<Hit> {
     let q = query.trim();
     if q.is_empty() {
@@ -165,7 +200,7 @@ pub fn results(st: &State, query: &str) -> Vec<Hit> {
     // Typed in the other layout by mistake. What was typed right comes first.
     let mistaken = |name: &str| other.as_deref().filter(|o| o.is_ascii() || !name.is_ascii()).and_then(|o| search::score_exact(o, name)).map(|s| s - 90);
     let score = |name: &str| search::score(q, name).max(mistaken(name));
-    let habits = st.habits.lifts(q);
+    let habits = lifts(st, q);
     let habit = |what: &str| habits.get(what).copied().unwrap_or(0);
     for a in &st.apps {
         if let Some(s) = score(&a.name).max(search::program_score(q, &a.target)) {
@@ -244,6 +279,7 @@ pub fn results(st: &State, query: &str) -> Vec<Hit> {
 pub fn habit(h: &Hit) -> Option<&str> {
     match &h.act {
         Act::Launch(id) => Some(id),
+        Act::Url(path) if matches!(h.icon, IconRef::File(_)) => Some(path),
         Act::Url(u) => PAGES.iter().map(|p| p.2).find(|p| u == p || !p.contains(':') && u.ends_with(p)),
         _ => None,
     }
@@ -475,10 +511,71 @@ mod tests {
         assert!(results(&state(), "zzzz").iter().any(|h| matches!(&h.act, Act::Url(u) if u.contains("zzzz"))));
     }
     #[test]
+    fn files_keep_their_order_between_apps_and_the_web() {
+        let st = state();
+        let names = ["notepad settings, a long name.txt", "my notepad.txt", "notepad.md"];
+        let files = names.map(|n| smooth_platform::files::Hit { name: n.into(), path: format!(r"C:\{n}"), folder: false });
+        let mut v = results(&st, "notepad");
+        v.extend(file_hits(&st, files.iter()));
+        sort(&mut v);
+        assert_eq!(v[0].title, "Notepad");
+        assert!(matches!(&v.last().unwrap().act, Act::Url(u) if u.contains("https://")));
+        let shown: Vec<_> = v.iter().filter(|h| matches!(h.icon, IconRef::File(_))).map(|h| h.title.as_str()).collect();
+        assert_eq!(shown, names);
+    }
+    #[test]
+    fn a_program_among_the_files_can_be_pinned() {
+        let mut st = state();
+        let found = |st: &State, name: &str, folder| file_hit(st, &smooth_platform::files::Hit { name: name.into(), path: format!(r"C:\Tools\{name}"), folder });
+        let path = r"C:\Tools\rusty.exe";
+        let h = found(&st, "rusty.exe", false);
+        assert!(matches!(&h.act, Act::Launch(id) if id == path));
+        assert!(h.more.iter().any(|m| matches!(&m.2, Act::Admin(id) if id == path)) && h.more.iter().any(|m| matches!(&m.2, Act::Pin(id) if id == path)));
+        assert!(h.more.iter().any(|m| matches!(&m.2, Act::StartPin(id, true) if id == path)));
+        assert_eq!(habit(&h), Some(path));
+        // Pinned while it is still on the screen.
+        st.results = vec![h];
+        st.cfg.bar.start_pins = Some(Default::default());
+        st.cfg.bar.start_pins.as_mut().unwrap().set_pin(path, true);
+        pins_changed(&mut st);
+        assert!(st.results[0].more.iter().any(|m| matches!(&m.2, Act::StartPin(id, false) if id == path)));
+        for (name, folder) in [("setup.exe", false), ("notes.txt", false), ("folder.exe", true)] {
+            let h = found(&st, name, folder);
+            assert!(matches!(h.act, Act::Url(_)) && !h.more.iter().any(|m| matches!(m.2, Act::Pin(_) | Act::Admin(_))), "{name}");
+        }
+    }
+    #[test]
+    fn files_that_were_chosen_come_first_next_time() {
+        let mut st = state();
+        let files = ["not-new.txt", "Not old.txt"].map(|n| smooth_platform::files::Hit { name: n.into(), path: format!(r"C:\docs\{n}"), folder: false });
+        let titles = |st: &mut State, q: &str| {
+            st.drafts.insert(Field::Search, smooth_core::edit::TextBox::new(q));
+            let mut v = results(st, q);
+            v.extend(file_hits(st, files.iter()));
+            sort(&mut v);
+            v.into_iter().map(|h| h.title).collect::<Vec<_>>()
+        };
+        let place = |v: &[String], t: &str| v.iter().position(|x| x == t).unwrap();
+        let before = titles(&mut st, "not");
+        assert!(place(&before, "Notepad") < place(&before, "not-new.txt") && place(&before, "not-new.txt") < place(&before, "Not old.txt"));
+        let old = file_hit(&st, &files[1]);
+        (0..3).for_each(|t| st.habits.learn("not", habit(&old).unwrap(), t));
+        assert_eq!(titles(&mut st, "not")[0], "Not old.txt");
+        // Known at once, but only for a name that has what is typed.
+        assert_eq!(chosen_files(&st, "not"), [r"C:\docs\Not old.txt"]);
+        assert_eq!(chosen_files(&st, "NOT o"), [r"C:\docs\Not old.txt"]);
+        assert!(chosen_files(&st, "note").is_empty() && chosen_files(&st, "docs").is_empty());
+        st.cfg.search.learn = false;
+        assert_eq!(titles(&mut st, "not"), before);
+        assert!(chosen_files(&st, "not").is_empty());
+        (st.cfg.search.learn, st.habits) = (true, Default::default());
+        assert_eq!(titles(&mut st, "not"), before);
+    }
+    #[test]
     fn refresh_drops_uninstalled_apps_and_keeps_files() {
         let mut st = state();
         let mut prev = results(&st, "notep");
-        prev.push(file_hit(&smooth_platform::files::Hit { name: "notes.txt".into(), path: r"C:\notes.txt".into(), folder: false }));
+        prev.push(file_hit(&st, &smooth_platform::files::Hit { name: "notes.txt".into(), path: r"C:\notes.txt".into(), folder: false }));
         st.apps.retain(|a| a.id != "notepad");
         let after = refresh(&st, "notep", &prev);
         assert!(!after.iter().any(|h| matches!(&h.act, Act::Launch(id) if id == "notepad")));

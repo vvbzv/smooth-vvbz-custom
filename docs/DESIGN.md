@@ -449,12 +449,20 @@ changes there the same way.
 
 `core/search.rs` gives every name points for what was typed: the name itself, its beginning, the beginning of a word, first letters, letters
 with gaps, and least of all one slip of the fingers. Accents do not count in any language. Commands that end a session and the titles of windows
-only match what was typed right. `core/habits.rs` lifts what was chosen before for the same letters.
+only match what was typed right. `core/habits.rs` lifts what was chosen before for the same letters, files too: those
+are shown at once if they still exist, before anybody looks for others. The settings can switch this off, and forget all of it.
 
 Pages of the settings and tools of Windows are one short table in `shell/search.rs`, with more words for each in every language. Windows keeps a
 longer list for its own search, but it took 17 seconds to read the first time and is full of things this computer does not have.
 Files come from the index of Windows. If wanted, they come from Everything instead while that program runs: it is asked with a message to its window and
 answers with one (`platform/files/everything.rs`). We never start it, and when it does not answer, the index does.
+When the search service of Windows does not run, its index says "nothing" instead of failing. Then Everything is asked in any case, and without it
+the user's folders are looked through once the typing pauses (`platform/files/scan.rs`): up to four threads of low priority, which stop at the next
+letter or when Start closes, and keep nothing. Unless the settings say otherwise they stay out of folders that begin with a dot and of those with a
+`CACHEDIR.TAG` in them: what tools for developers keep and build can be nine files of ten.
+A file whose name is what was typed comes first, then those that begin with it, then the others, and in each group the newest. In the first two
+groups programs lead, the shortest name first, because their dates say little. An index only ever gives its eight newest, so there only those are put
+in order.
 
 Shortcuts on the desktop count as apps when they start a program and the Start menu does not have it. The names of files that programs keep for
 themselves, such as `node_modules`, are left out.
@@ -608,7 +616,7 @@ In `%LOCALAPPDATA%\Smooth` (or the folder in `SMOOTH_HOME`):
 |---|---|
 | `config.toml` | settings; read again when somebody else changes it; a wrong value falls back alone, an unreadable file is kept as `config.broken.toml` |
 | `todos.json`, `events.json`, `stash.json`, `screen.json` | your data; `stash.json` is sealed |
-| `habits.json` | what was chosen in the search for which letters: the last 400, only apps, tools and pages of the settings |
+| `habits.json` | what was chosen in the search for which letters: the last 400: apps, tools, pages of the settings, and files and folders with their paths |
 | `stash` | the pictures that were copied |
 | `taskbar.txt` | there only while the taskbar is hidden |
 | `timer.json` | there only during an update: the timer that was running |

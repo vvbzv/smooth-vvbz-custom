@@ -390,6 +390,10 @@ pub enum Act {
     Install,
     /// Write the settings into a file of the user's choice, or take them from one.
     ChooseTool(Tool),
+    /// Add a folder with programs that were never installed.
+    ChooseFolder,
+    /// What was chosen in the search counts no more.
+    ForgetHabits,
     KeepSettings,
     LoadSettings,
     Claude(Claude),

@@ -32,7 +32,7 @@ fn main() {
                 println!("second listing {:?}", t.elapsed());
             }
             "apps" => {
-                let v = apps::installed();
+                let v = apps::installed(&[]);
                 println!("{} apps, {:?}", v.len(), t.elapsed());
                 for a in v.iter().step_by((v.len() / 12).max(1)) {
                     println!("{a:?}");
@@ -45,8 +45,10 @@ fn main() {
                 println!("recent: {}", apps::recent(8).len());
             }
             "icons" => {
-                for id in
-                    apps::taskbar_pins().into_iter().map(|p| p.id).chain(apps::installed().into_iter().rev().take(std::env::var("ICONS").ok().and_then(|n| n.parse().ok()).unwrap_or(24)).map(|a| a.id))
+                for id in apps::taskbar_pins()
+                    .into_iter()
+                    .map(|p| p.id)
+                    .chain(apps::installed(&[]).into_iter().rev().take(std::env::var("ICONS").ok().and_then(|n| n.parse().ok()).unwrap_or(24)).map(|a| a.id))
                 {
                     let t = Instant::now();
                     println!("{id}: {:?} {:?}", apps::icon(&id, 64, false), t.elapsed());
@@ -119,12 +121,15 @@ fn main() {
                 wait(2500);
             }
             "files" => {
+                println!("index of Windows runs: {}", files::indexed());
                 for q in ["smooth", "zdj", "pdf"] {
                     let t = Instant::now();
                     let r = files::search(q, 8);
                     println!("{q}: {:?} in {:?}", r.map(|v| v.len()), t.elapsed());
                     let t = Instant::now();
                     println!("  elsewhere: {} in {:?}", files::elsewhere(q, 8).len(), t.elapsed());
+                    let t = Instant::now();
+                    files::scan(q, 8, true, &|| true, |hits| println!("  looked for: {} in {:?}", hits.len(), t.elapsed()));
                 }
             }
             // Time to switch to Xbox mode and back.

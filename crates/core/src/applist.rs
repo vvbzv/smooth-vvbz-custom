@@ -82,6 +82,14 @@ pub fn homes(shortcuts: Vec<(String, Option<String>)>) -> HashMap<String, String
     out.into_iter().filter_map(|(name, folder)| Some((name, folder?))).collect()
 }
 
+/// Whether a file is a program to start, and not what only sets one up, updates or removes it, or reports its crashes.
+pub fn is_program(file: &str) -> bool {
+    let file = file.to_lowercase();
+    let Some(name) = file.strip_suffix(".exe") else { return false };
+    let helper = name.starts_with("unins") || matches!(name, "setup" | "install" | "installer" | "update" | "updater");
+    !helper && !["crashpad", "crashhandler", "crash_handler", "crashreport"].iter().any(|c| name.contains(c))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -119,6 +127,29 @@ mod tests {
     #[test]
     fn a_letter_leads_to_its_first_app() {
         assert_eq!(letters(["7-Zip", "9x", "Ägypten", "Audio", "Édith", "Яндекс", "微信", "메모장"].into_iter()), [('#', 0), ('A', 2), ('E', 4), ('Я', 5), ('…', 6)]);
+    }
+    #[test]
+    fn programs_among_the_files_of_a_folder() {
+        for yes in ["UpdateHub.exe", "rufus-4.5p.exe", "Tool.EXE", "CrashBandicoot.exe", "SetupDiag.exe", "ярлык.exe"] {
+            assert!(is_program(yes), "{yes}");
+        }
+        for no in [
+            "Update.exe",
+            "updater.exe",
+            "unins000.exe",
+            "Uninstall.exe",
+            "setup.exe",
+            "INSTALL.EXE",
+            "crashpad_handler.exe",
+            "UnityCrashHandler64.exe",
+            "crashreporter.exe",
+            "readme.txt",
+            "tool.exe.config",
+            "exe",
+            "",
+        ] {
+            assert!(!is_program(no), "{no}");
+        }
     }
     #[test]
     fn homes_of_apps() {
