@@ -3,6 +3,25 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## 0.7.101
+
+The first version of Smooth - vvbz-custom. It is Smooth 0.7.1 by fursonek with these changes.
+
+### New
+
+- Start finds files while Windows Search is off. It asks the program Everything if that runs, or looks through your own folders.
+- Programs that were found by the search can be pinned to Start and to the bar, and run as administrator.
+- Folders with portable programs can be added under Settings → Start and search. Their programs are then found like all others.
+- Files and folders you opened before come first the next time you type the same. This can be switched off, and Reset forgets all of it. Smooth
+  keeps the paths of these files on your PC.
+- Developer folders are left out of the file search, which makes it faster while Windows Search is off. This can be switched off.
+- A Black theme: pure black without a tint, under Settings → Appearance.
+
+### Changed
+
+- Files whose names fit best come first, and programs lead among them.
+- New versions come from the page of Smooth - vvbz-custom, not from the original.
+
 ## 0.7.1
 
 ### Fixed
